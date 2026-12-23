@@ -1,0 +1,115 @@
+// Media types of file extensions and paths. Each pair is in db.json of
+// jshttp/mime-db v1.54.0, which collects the IANA registry and the tables of
+// Apache and nginx.
+import std.debug.assert;
+import std.debug.location;
+import mime;
+
+@@track_caller
+def has_type(extension: string, expected: string, _place: source_location): unit {
+    match mime_type_from_extension(&extension) with
+    | option.some(found) -> { assert(mime_type_text(&found) == expected); }
+    | option.none -> { assert(false); };
+}
+
+@@test
+def known_extensions(): unit {
+    has_type("html", "text/html");
+    has_type("htm", "text/html");
+    has_type("css", "text/css");
+    has_type("js", "text/javascript");
+    has_type("mjs", "text/javascript");
+    has_type("txt", "text/plain");
+    has_type("log", "text/plain");
+    has_type("csv", "text/csv");
+    has_type("md", "text/markdown");
+    has_type("markdown", "text/markdown");
+    has_type("json", "application/json");
+    has_type("jsonld", "application/ld+json");
+    has_type("xml", "application/xml");
+    has_type("pdf", "application/pdf");
+    has_type("wasm", "application/wasm");
+    has_type("zip", "application/zip");
+    has_type("gz", "application/gzip");
+    has_type("tar", "application/x-tar");
+    has_type("webmanifest", "application/manifest+json");
+    has_type("png", "image/png");
+    has_type("jpg", "image/jpeg");
+    has_type("jpeg", "image/jpeg");
+    has_type("gif", "image/gif");
+    has_type("webp", "image/webp");
+    has_type("avif", "image/avif");
+    has_type("svg", "image/svg+xml");
+    has_type("ico", "image/vnd.microsoft.icon");
+    has_type("woff", "font/woff");
+    has_type("woff2", "font/woff2");
+    has_type("ttf", "font/ttf");
+    has_type("otf", "font/otf");
+    has_type("mp3", "audio/mpeg");
+    has_type("oga", "audio/ogg");
+    has_type("ogg", "audio/ogg");
+    has_type("wav", "audio/wav");
+    has_type("mp4", "video/mp4");
+    has_type("webm", "video/webm");
+    has_type("ogv", "video/ogg");
+}
+
+@@test
+def an_extension_is_read_in_any_case_with_or_without_its_dot(): unit {
+    has_type(".html", "text/html");
+    has_type("HTML", "text/html");
+    has_type(".JpEg", "image/jpeg");
+    // One dot only.
+    match mime_type_from_extension(&"..html") with | option.some(_) -> { assert(false); } | option.none -> { };
+}
+
+@@test
+def unknown_extensions_have_no_type(): unit {
+    let texts: vector string = ["", ".", "xyz", "htm l", "نص", "html/"];
+    for text in &texts {
+        match mime_type_from_extension(text) with | option.some(_) -> { assert(false); } | option.none -> { };
+    };
+}
+
+@@track_caller
+def path_has_type(path: string, expected: string, _place: source_location): unit {
+    match mime_type_from_path(&path) with
+    | option.some(found) -> { assert(mime_type_text(&found) == expected); }
+    | option.none -> { assert(false); };
+    let same: mime_type = mime_type_from_path_or_default(&path);
+    assert(mime_type_text(&same) == expected);
+}
+
+@@test
+def the_last_extension_of_the_last_component(): unit {
+    path_has_type("index.html", "text/html");
+    path_has_type("/a/b.c/photo.JPG", "image/jpeg");
+    path_has_type("backup.tar.gz", "application/gzip");
+    path_has_type("C:\\files.zip\\notes.txt", "text/plain");
+    path_has_type("صور/صورة.png", "image/png");
+}
+
+@@test
+def a_request_target_is_cut_at_its_query(): unit {
+    path_has_type("/style.css?v=1.js", "text/css");
+    path_has_type("/page.html#part.pdf", "text/html");
+    path_has_type("/page.html#a?b.pdf", "text/html");
+}
+
+@@test
+def a_path_without_a_known_extension_is_octets(): unit {
+    // RFC 2046 section 4.5.1: octet-stream is the type of unknown data.
+    let texts: vector string = ["", "README", "/a.html/file", "a.", "a.unknown", "/a.html/", "?x.html", "dir.d\\file"];
+    for text in &texts {
+        match mime_type_from_path(text) with | option.some(_) -> { assert(false); } | option.none -> { };
+        let found: mime_type = mime_type_from_path_or_default(text);
+        assert(mime_type_text(&found) == "application/octet-stream");
+    };
+}
+
+@@test
+def the_two_parts_of_a_type(): unit {
+    let found: mime_type = default_mime_type();
+    assert(found.النوع == "application");
+    assert(found.النوع_الفرعي == "octet-stream");
+}

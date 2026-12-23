@@ -2,7 +2,6 @@
 import std.io.println;
 import mime;
 
-
 def main(): int {
     let path: string = "photo.png";
     let media: mime_type = mime_type_from_path_or_default(&path);
