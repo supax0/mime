@@ -1,8 +1,8 @@
 // Media types of file extensions and paths. Each pair is in db.json of
 // jshttp/mime-db v1.54.0, which collects the IANA registry and the tables of
 // Apache and nginx.
-import std.debug.assert;
-import std.debug.location;
+import std.panicking;
+import std.panic.location;
 import mime;
 
 @@track_caller

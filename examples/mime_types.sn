@@ -1,5 +1,5 @@
 // Choosing a media type from a file name.
-import std.io.println;
+import std.io.stdio.println;
 import mime;
 
 def main(): int {

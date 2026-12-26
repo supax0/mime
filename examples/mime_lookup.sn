@@ -1,5 +1,5 @@
 // Worked web example: mime_lookup.
-import std.io.println;
+import std.io.stdio.println;
 import mime;
 
 def main(): int {
